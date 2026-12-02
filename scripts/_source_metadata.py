@@ -23,19 +23,29 @@ def split_csv_values(text: str) -> list[str]:
     return [item.strip() for item in text.split(",") if item.strip()]
 
 
-def source_lean_label_aliases(project_root: Path, source_glob: str) -> dict[str, set[str]]:
-    """Map source Lean declaration names to Blueprint labels from the same node."""
+def source_lean_label_aliases(
+    project_root: Path,
+    source_glob: str,
+    source_label_aliases: tuple[tuple[str, str], ...] = (),
+) -> dict[str, set[str]]:
+    """Resolve source label spellings and Lean names to authored Blueprint labels."""
     aliases: dict[str, set[str]] = {}
+    replacements = dict(source_label_aliases)
+    source_labels: set[str] = set()
     paths = sorted(
         candidate for candidate in project_root.glob(source_glob) if candidate.is_file()
     )
     for path in paths:
         source = strip_tex_comments(path.read_text(encoding="utf-8"))
+        if replacements:
+            for label_group in TEX_LABEL_RE.findall(source):
+                source_labels.update(split_csv_values(label_group))
         for match in SOURCE_NODE_RE.finditer(source):
             node = match.group(0)
             labels: list[str] = []
             for label_match in TEX_LABEL_RE.finditer(node):
                 labels.extend(split_csv_values(label_match.group(1)))
+            labels = [replacements.get(label, label) for label in labels]
             declarations: list[str] = []
             for lean_match in TEX_LEAN_RE.finditer(node):
                 declarations.extend(split_csv_values(lean_match.group(1)))
@@ -47,6 +57,12 @@ def source_lean_label_aliases(project_root: Path, source_glob: str) -> dict[str,
             else:
                 for declaration in declarations:
                     aliases.setdefault(declaration, set()).update(labels)
+    unknown = sorted(replacements.keys() - source_labels)
+    if unknown:
+        raise SystemExit(
+            f"lt.source_label_aliases names labels absent from the TeX source: {unknown}"
+        )
+    aliases.update((source, {target}) for source, target in source_label_aliases)
     return aliases
 
 

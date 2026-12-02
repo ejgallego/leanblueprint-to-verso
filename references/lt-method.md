@@ -91,6 +91,18 @@ Example source ownership:
 "MyBlueprint/Chapters/Main.lean" = ["Formalization/blueprint/src/main.tex"]
 ```
 
+When a TeX label has a different spelling from the published Verso label for
+the same node, map the exact source spelling to the stable Verso label:
+
+```toml
+[lt.source_label_aliases]
+"def: value" = "def:value"
+```
+
+Dependency and reference audits apply this mapping to source metadata. Keep the
+TeX witness verbatim and use the Verso label in the directive or inline
+reference. An alias must name a label that is present in the maintained TeX.
+
 If current upstream TeX names a declaration that was renamed in Lean, preserve
 the raw witness and map the source name to the declaration that actually exists:
 
