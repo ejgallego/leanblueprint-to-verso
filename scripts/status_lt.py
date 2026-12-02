@@ -98,7 +98,9 @@ def main() -> int:
     project_root = resolve_project_root(args.project_root)
     paths = resolve_chapter_paths(project_root, args.paths)
     config = load_config(project_root)
-    source_aliases = source_lean_label_aliases(project_root, config.tex_source_glob)
+    source_aliases = source_lean_label_aliases(
+        project_root, config.tex_source_glob, config.lt_source_label_aliases
+    )
     lean_target_aliases = dict(config.lt_lean_target_aliases)
     unresolved_lean_targets = set(config.lt_unresolved_lean_targets)
 

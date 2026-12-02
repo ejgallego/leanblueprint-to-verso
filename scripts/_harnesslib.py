@@ -44,6 +44,7 @@ class HarnessConfig:
     lt_default_chapters: tuple[str, ...]
     lt_node_kind_pairs: tuple[tuple[str, str], ...]
     lt_source_files: tuple[tuple[str, tuple[str, ...]], ...]
+    lt_source_label_aliases: tuple[tuple[str, str], ...]
     lt_lean_target_aliases: tuple[tuple[str, str], ...]
     lt_unresolved_lean_targets: tuple[str, ...]
     native_warnings: bool
@@ -380,6 +381,13 @@ def load_config(project_root: Path) -> HarnessConfig:
     )
     lt_node_kind_pairs = load_lt_node_kind_pairs(lt_section)
     lt_source_files = load_lt_source_files(lt_section)
+    lt_source_label_aliases = (
+        require_string_table(
+            lt_section, "source_label_aliases", "lt.source_label_aliases", allow_empty=False
+        )
+        if "source_label_aliases" in lt_section
+        else ()
+    )
     lt_lean_target_aliases, lt_unresolved_lean_targets = load_lt_lean_target_policy(
         lt_section
     )
@@ -463,6 +471,7 @@ def load_config(project_root: Path) -> HarnessConfig:
         lt_default_chapters=lt_default_chapters,
         lt_node_kind_pairs=lt_node_kind_pairs,
         lt_source_files=lt_source_files,
+        lt_source_label_aliases=lt_source_label_aliases,
         lt_lean_target_aliases=lt_lean_target_aliases,
         lt_unresolved_lean_targets=lt_unresolved_lean_targets,
         native_warnings=native_warnings,

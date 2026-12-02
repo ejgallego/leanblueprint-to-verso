@@ -79,6 +79,27 @@ class CheckLtSimilarityTests(unittest.TestCase):
         self.assertEqual(aliases["Demo.firstDeclaration"], {"Demo.first_label"})
         self.assertEqual(aliases["Demo.secondDeclaration"], {"Demo.second_label"})
 
+    def test_explicit_source_label_alias_preserves_witness_and_local_dependency(self) -> None:
+        source = r"\begin{definition}\label{def: value}\lean{Demo.value}Value.\end{definition}"
+        verso = verso_block("Alpha.", ':::theorem "demo" (uses := "def:value")')
+        tex = tex_block(r"\begin{theorem}\label{demo}\uses{def: value}Alpha.\end{theorem}")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Example.tex").write_text(source, encoding="utf-8")
+            default_aliases = source_lean_label_aliases(root, "*.tex")
+            aliases = source_lean_label_aliases(
+                root, "*.tex", (("def: value", "def:value"),)
+            )
+            with self.assertRaisesRegex(SystemExit, "absent from the TeX source"):
+                source_lean_label_aliases(root, "*.tex", (("missing", "def:value"),))
+
+        self.assertEqual(default_aliases["Demo.value"], {"def: value"})
+        self.assertEqual(aliases["Demo.value"], {"def:value"})
+        self.assertEqual(aliases["def: value"], {"def:value"})
+        self.assertEqual(score_pair(verso, tex, source_aliases=default_aliases).exact_drift_count, 2)
+        self.assertEqual(score_pair(verso, tex, source_aliases=aliases).exact_drift_count, 0)
+        self.assertIn(r"\uses{def: value}", tex.lines[1])
+
     def test_source_one_label_with_multiple_declarations_maps_all_to_label(
         self,
     ) -> None:
